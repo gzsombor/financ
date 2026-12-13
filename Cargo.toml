@@ -15,7 +15,7 @@ dotenv = "0.15"
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = { version = "4.6" }
 chrono = { version = "0.4.45", features = ["serde"] }
-calamine = { version = "0.36", features = ["chrono"] }
+calamine = { version = "0.40", features = ["chrono"] }
 regex = "1"
 console = "0.16"
 guid-create = "0.5"
