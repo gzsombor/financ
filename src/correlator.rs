@@ -66,7 +66,7 @@ impl TransactionCorrelator {
         let db_query = TransactionQuery {
             limit: 10000,
             txid_filter: None,
-            account_filter: Some(self.account.clone()),
+            account_guids: vec![self.account.clone()],
             description_filter: None,
             memo_filter: None,
             before_filter: None,

@@ -166,7 +166,11 @@ pub struct DefaultAccountParams {
 pub struct TargetAccountParams {
     #[arg(long = "target-account-name", short = 'r', id = "target_account_name")]
     pub name: Option<String>,
-    #[arg(long = "target-account-parent", short = 'P', id = "target_account_parent")]
+    #[arg(
+        long = "target-account-parent",
+        short = 'P',
+        id = "target_account_parent"
+    )]
     pub parent_guid: Option<String>,
     #[arg(long = "target-account-guid", short = 'G', id = "target_account_guid")]
     pub guid: Option<String>,

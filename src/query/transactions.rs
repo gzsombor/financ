@@ -10,7 +10,7 @@ use crate::utils::{format_sqlite_date, to_date};
 pub struct TransactionQuery {
     pub limit: i64,
     pub txid_filter: Option<String>,
-    pub account_filter: Option<String>,
+    pub account_guids: Vec<String>,
     pub description_filter: Option<String>,
     pub memo_filter: Option<String>,
     pub before_filter: Option<NaiveDate>,
@@ -18,11 +18,11 @@ pub struct TransactionQuery {
 }
 
 impl TransactionQuery {
-    pub fn with_account_id(self, account_id: String) -> Self {
+    pub fn with_account_ids(self, account_ids: Vec<String>) -> Self {
         TransactionQuery {
             limit: self.limit,
             txid_filter: self.txid_filter,
-            account_filter: Some(account_id),
+            account_guids: account_ids,
             description_filter: self.description_filter,
             memo_filter: self.memo_filter,
             before_filter: self.before_filter,
@@ -40,8 +40,8 @@ impl TransactionQuery {
         if let Some(ref txid_txt) = self.txid_filter {
             query = query.filter(tx_guid.like(format!("%{txid_txt}%")));
         }
-        if let Some(ref account_txt) = self.account_filter {
-            query = query.filter(account_guid.like(format!("%{account_txt}%")));
+        if !self.account_guids.is_empty() {
+            query = query.filter(account_guid.eq_any(&self.account_guids));
         }
         if let Some(ref name_txt) = self.memo_filter {
             query = query.filter(memo.like(format!("%{name_txt}%")));
@@ -133,7 +133,7 @@ impl From<TransactionsArgs> for TransactionQuery {
         TransactionQuery {
             limit: args.limit.unwrap_or(10),
             txid_filter: args.txid,
-            account_filter: None,
+            account_guids: Vec::new(),
             description_filter: args.description,
             memo_filter: args.memo,
             before_filter: to_date(args.before),

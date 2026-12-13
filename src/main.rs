@@ -92,7 +92,8 @@ fn handle_list_entries(args: TransactionsArgs) -> Result<usize> {
 
     let mut connection = establish_connection()?;
     let account_query = args.account.build(None);
-    let move_target_account = if args.move_split {
+    let move_split = args.move_split;
+    let move_target_account = if move_split {
         let target_account_query = args.target_account.build(None);
         let mut target_accounts = target_account_query.execute(&mut connection)?;
         if target_accounts.len() == 1 {
@@ -114,31 +115,67 @@ fn handle_list_entries(args: TransactionsArgs) -> Result<usize> {
     } else {
         None
     };
-    let q = if let Some(account) = account_query.get_one(&mut connection, false)? {
-        if let Some(target_account) = &move_target_account
-            && target_account.commodity_guid != account.commodity_guid
-        {
+
+    let mut transaction_query = TransactionQuery::from(args);
+
+    if account_query.has_filters() {
+        let accounts = account_query.execute_unlimited(&mut connection)?;
+        if accounts.is_empty() {
             term.write_line(&format!(
-                "The two account has different commodities, unable to transfer between: {} - {}",
-                style(&account).red(),
-                style(target_account).red()
+                "No account matches the filter (filter: {})",
+                style(&account_query).red()
+            ))?;
+            return Ok(0);
+        }
+
+        if move_split && accounts.len() != 1 {
+            term.write_line(&format!(
+                "Move-split requires exactly one source account, but {} accounts match the filter (filter: {})",
+                style(accounts.len()).red(),
+                style(&account_query).red()
             ))?;
             return Err(anyhow!(
-                "Different commodities: from account={account} target account={target_account}!"
+                "Move-split requires exactly one source account, {} found, command: {account_query}!",
+                accounts.len()
             ));
         }
 
-        term.write_line(&format!(
-            "Listing transactions in {}",
-            style(account.name).blue()
-        ))?;
-        TransactionQuery::from(args).with_account_id(account.guid)
+        if let Some(target_account) = &move_target_account
+            && accounts.len() == 1
+            && target_account.commodity_guid != accounts[0].commodity_guid
+        {
+            term.write_line(&format!(
+                "The two account has different commodities, unable to transfer between: {} - {}",
+                style(&accounts[0]).red(),
+                style(target_account).red()
+            ))?;
+            return Err(anyhow!(
+                "Different commodities: from account={} target account={target_account}!",
+                accounts[0]
+            ));
+        }
+
+        if accounts.len() == 1 {
+            term.write_line(&format!(
+                "Listing transactions in {}",
+                style(&accounts[0]).blue()
+            ))?;
+        } else {
+            term.write_line(&format!(
+                "Listing transactions in {} accounts matching filter: {}",
+                style(accounts.len()).cyan(),
+                account_query
+            ))?;
+        }
+
+        transaction_query = transaction_query
+            .with_account_ids(accounts.into_iter().map(|account| account.guid).collect());
     } else {
         term.write_line("Listing transactions")?;
-        TransactionQuery::from(args)
-    };
+    }
+
     // term.write_line(&format!("Limit is {}", style(q.limit).red()))?;
-    q.execute_and_process(&mut connection, move_target_account.as_ref(), &term)
+    transaction_query.execute_and_process(&mut connection, move_target_account.as_ref(), &term)
 }
 
 fn handle_commodities(cmd: CommoditiesArgs) -> Result<usize> {

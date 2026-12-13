@@ -87,6 +87,19 @@ impl ToAccountQuery for FeeAccountParams {
 
 impl AccountQuery {
     pub fn execute(&self, connection: &mut SqliteConnection) -> Result<Vec<Account>> {
+        self.execute_with_limit(connection, Some(self.limit))
+    }
+
+    /// Executes the query without applying the configured limit.
+    pub fn execute_unlimited(&self, connection: &mut SqliteConnection) -> Result<Vec<Account>> {
+        self.execute_with_limit(connection, None)
+    }
+
+    fn execute_with_limit(
+        &self,
+        connection: &mut SqliteConnection,
+        limit: Option<i64>,
+    ) -> Result<Vec<Account>> {
         use crate::schema::accounts;
 
         let mut query = accounts::table.into_boxed();
@@ -125,10 +138,27 @@ impl AccountQuery {
             query = query.filter(accounts::commodity_guid.eq_any(subquery));
         }
 
-        query
-            .limit(self.limit)
-            .load::<Account>(connection)
-            .context("Error loading accounts")
+        if let Some(limit) = limit {
+            query
+                .limit(limit)
+                .load::<Account>(connection)
+                .context("Error loading accounts")
+        } else {
+            query
+                .load::<Account>(connection)
+                .context("Error loading accounts")
+        }
+    }
+
+    #[must_use]
+    pub fn has_filters(&self) -> bool {
+        self.guid_filter.is_some()
+            || self.name_filter.is_some()
+            || self.parent_filter.is_some()
+            || self.type_filter.is_some()
+            || self.parent_name_filter.is_some()
+            || self.commodity_id_filter.is_some()
+            || self.commodity_name_filter.is_some()
     }
 
     pub fn execute_and_display(&self, connection: &mut SqliteConnection) -> Result<()> {
