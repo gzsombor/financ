@@ -145,74 +145,74 @@ pub struct CommoditiesArgs {
 
 #[derive(Args)]
 pub struct DefaultAccountParams {
-    #[arg(long = "account-name", short = 'n')]
+    #[arg(long = "account-name", short = 'n', id = "account_name")]
     pub name: Option<String>,
-    #[arg(long = "account-parent", short = 'p')]
+    #[arg(long = "account-parent", short = 'p', id = "account_parent")]
     pub parent_guid: Option<String>,
-    #[arg(long = "account-guid", short = 'g')]
+    #[arg(long = "account-guid", short = 'g', id = "account_guid")]
     pub guid: Option<String>,
-    #[arg(long = "account-type", short = 't')]
+    #[arg(long = "account-type", short = 't', id = "account_type")]
     pub account_type: Option<String>,
-    #[arg(long = "commodity-id", short = 'o')]
+    #[arg(long = "commodity-id", short = 'o', id = "account_commodity_id")]
     pub commodity_id: Option<String>,
-    #[arg(long = "commodity-name", short = 'c')]
+    #[arg(long = "commodity-name", short = 'c', id = "account_commodity_name")]
     pub commodity_name: Option<String>,
 
-    #[arg(long = "account-parent-name")]
+    #[arg(long = "account-parent-name", id = "account_parent_name")]
     pub parent_name: Option<String>,
 }
 
 #[derive(Args)]
 pub struct TargetAccountParams {
-    #[arg(long = "target-account-name", short = 'r')]
+    #[arg(long = "target-account-name", short = 'r', id = "target_account_name")]
     pub name: Option<String>,
-    #[arg(long = "target-account-parent", short = 'P')]
+    #[arg(long = "target-account-parent", short = 'P', id = "target_account_parent")]
     pub parent_guid: Option<String>,
-    #[arg(long = "target-account-guid", short = 'G')]
+    #[arg(long = "target-account-guid", short = 'G', id = "target_account_guid")]
     pub guid: Option<String>,
-    #[arg(long = "target-account-type", short = 'T')]
+    #[arg(long = "target-account-type", short = 'T', id = "target_account_type")]
     pub account_type: Option<String>,
-    #[arg(long = "target-parent-name")]
+    #[arg(long = "target-parent-name", id = "target_parent_name")]
     pub parent_name: Option<String>,
-    #[arg(long = "target-commodity-id")]
+    #[arg(long = "target-commodity-id", id = "target_commodity_id")]
     pub commodity_id: Option<String>,
-    #[arg(long = "target-commodity-name")]
+    #[arg(long = "target-commodity-name", id = "target_commodity_name")]
     pub commodity_name: Option<String>,
 }
 
 #[derive(Args)]
 pub struct FeeAccountParams {
-    #[arg(long = "fee-account-name", short = 'E')]
+    #[arg(long = "fee-account-name", short = 'E', id = "fee_account_name")]
     pub name: Option<String>,
-    #[arg(long = "fee-account-parent", short = 'R')]
+    #[arg(long = "fee-account-parent", short = 'R', id = "fee_account_parent")]
     pub parent_guid: Option<String>,
-    #[arg(long = "fee-account-guid", short = 'U')]
+    #[arg(long = "fee-account-guid", short = 'U', id = "fee_account_guid")]
     pub guid: Option<String>,
-    #[arg(long = "fee-account-type", short = 'Y')]
+    #[arg(long = "fee-account-type", short = 'Y', id = "fee_account_type")]
     pub account_type: Option<String>,
-    #[arg(long = "fee-parent-name")]
+    #[arg(long = "fee-parent-name", id = "fee_parent_name")]
     pub parent_name: Option<String>,
-    #[arg(long = "fee-commodity-id")]
+    #[arg(long = "fee-commodity-id", id = "fee_commodity_id")]
     pub commodity_id: Option<String>,
-    #[arg(long = "fee-commodity-name")]
+    #[arg(long = "fee-commodity-name", id = "fee_commodity_name")]
     pub commodity_name: Option<String>,
 }
 
 #[derive(Args)]
 pub struct FromAccountParams {
-    #[arg(long = "from-account-name", short = 'N')]
+    #[arg(long = "from-account-name", short = 'N', id = "from_account_name")]
     pub name: Option<String>,
-    #[arg(long = "from-account-parent", short = 'P')]
+    #[arg(long = "from-account-parent", short = 'P', id = "from_account_parent")]
     pub parent_guid: Option<String>,
-    #[arg(long = "from-account-guid", short = 'G')]
+    #[arg(long = "from-account-guid", short = 'G', id = "from_account_guid")]
     pub guid: Option<String>,
-    #[arg(long = "from-account-type", short = 'T')]
+    #[arg(long = "from-account-type", short = 'T', id = "from_account_type")]
     pub account_type: Option<String>,
-    #[arg(long = "from-parent-name")]
+    #[arg(long = "from-parent-name", id = "from_parent_name")]
     pub parent_name: Option<String>,
-    #[arg(long = "from-commodity-id")]
+    #[arg(long = "from-commodity-id", id = "from_commodity_id")]
     pub commodity_id: Option<String>,
-    #[arg(long = "from-commodity-name")]
+    #[arg(long = "from-commodity-name", id = "from_commodity_name")]
     pub commodity_name: Option<String>,
 }
 

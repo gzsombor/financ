@@ -154,8 +154,9 @@ impl AccountQuery {
         if account_list.len() != 1 {
             if show_warning {
                 println!(
-                    "Account filter should pick only one account, found : {}",
-                    account_list.len()
+                    "Account filter should pick only one account, found: {} (filter: {})",
+                    account_list.len(),
+                    self
                 );
                 let commodities = CommodityInfo::resolve_for_accounts(connection, &account_list)?;
                 for acc in &account_list {
@@ -177,17 +178,26 @@ impl fmt::Display for AccountQuery {
         // operation succeeded or failed. Note that `write!` uses syntax which
         // is very similar to `println!`.
         write!(f, "limit:{}", self.limit)?;
-        if let Some(ref name_filter) = self.name_filter {
-            write!(f, " name-filter:{name_filter}")?;
-        }
         if let Some(ref guid_filter) = self.guid_filter {
             write!(f, " guid-filter:{guid_filter}")?;
+        }
+        if let Some(ref name_filter) = self.name_filter {
+            write!(f, " name-filter:{name_filter}")?;
         }
         if let Some(ref parent_filter) = self.parent_filter {
             write!(f, " parent-filter:{parent_filter}")?;
         }
         if let Some(ref type_filter) = self.type_filter {
             write!(f, " type-filter:{type_filter}")?;
+        }
+        if let Some(ref parent_name_filter) = self.parent_name_filter {
+            write!(f, " parent-name-filter:{parent_name_filter}")?;
+        }
+        if let Some(ref commodity_id_filter) = self.commodity_id_filter {
+            write!(f, " commodity-id-filter:{commodity_id_filter}")?;
+        }
+        if let Some(ref commodity_name_filter) = self.commodity_name_filter {
+            write!(f, " commodity-name-filter:{commodity_name_filter}")?;
         }
         Ok(())
     }
