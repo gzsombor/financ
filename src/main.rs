@@ -94,17 +94,23 @@ fn handle_list_entries(args: TransactionsArgs) -> Result<usize> {
     let account_query = args.account.build(None);
     let move_target_account = if args.move_split {
         let target_account_query = args.target_account.build(None);
-        let target_account = target_account_query.get_one(&mut connection, false)?;
-        if target_account.is_none() {
+        let mut target_accounts = target_account_query.execute(&mut connection)?;
+        if target_accounts.len() == 1 {
+            target_accounts.pop()
+        } else {
+            let reason = if target_accounts.is_empty() {
+                "no account matches the filter"
+            } else {
+                "more than one account matches the filter"
+            };
             term.write_line(&format!(
-                "Unable to determine the target account for the move-split command:{:?}",
+                "Unable to determine the target account for the move-split command: {reason} (filter: {})",
                 style(&target_account_query).red()
             ))?;
             return Err(anyhow!(
-                "Target account missing, command: {target_account_query}!"
+                "Target account missing ({reason}), command: {target_account_query}!"
             ));
         }
-        target_account
     } else {
         None
     };
