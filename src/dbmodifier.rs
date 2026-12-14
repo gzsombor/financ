@@ -116,11 +116,12 @@ impl<'a> NewTransaction<'a> {
         post_date: &'a str,
         enter_date: &'a str,
         description: &'a str,
+        num: &'a str,
     ) -> Self {
         NewTransaction {
             guid,
             currency_guid,
-            num: "",
+            num,
             post_date,
             enter_date,
             description,
@@ -134,6 +135,7 @@ impl<'a> NewTransaction<'a> {
         post_date: Option<NaiveDateTime>,
         enter_date: NaiveDateTime,
         description: &'a str,
+        num: &'a str,
     ) -> Result<usize> {
         let formatted_date = post_date
             .map(|x| format_sqlite_date(&x))
@@ -145,6 +147,7 @@ impl<'a> NewTransaction<'a> {
             &formatted_date,
             &formatted_enter_date,
             description,
+            num,
         );
 
         let inserted_rows = diesel::insert_into(transactions::table)

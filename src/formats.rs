@@ -72,6 +72,7 @@ impl SheetParser for SheetFormat {
                         other_account_name: cell_to_string(&row[7]),
                         textual_date: parsed_date,
                         transaction_fee: None,
+                        external_id: None,
                     }
                 })
                 .collect()),
@@ -92,6 +93,7 @@ impl SheetParser for SheetFormat {
                         other_account_name: cell_to_string(&row[6]),
                         textual_date: parsed_date,
                         transaction_fee: None,
+                        external_id: None,
                     }
                 })
                 .collect()),
@@ -114,6 +116,7 @@ impl SheetParser for SheetFormat {
                         other_account_name,
                         textual_date: None,
                         transaction_fee: None,
+                        external_id: None,
                     }
                 })
                 .collect()),
@@ -142,6 +145,7 @@ impl SheetParser for SheetFormat {
                         other_account_name: None,
                         textual_date: None,
                         transaction_fee: None,
+                        external_id: None,
                     }
                 })
                 .collect()),
@@ -167,6 +171,7 @@ impl SheetParser for SheetFormat {
                         textual_date: None,
                         transaction_fee: cell_to_decimal(&row[14])
                             .filter(Decimal::is_sign_positive),
+                        external_id: None,
                     }
                 })
                 .collect()),
@@ -192,6 +197,7 @@ impl SheetParser for SheetFormat {
                         other_account_name,
                         textual_date: None,
                         transaction_fee: None,
+                        external_id: None,
                     }
                 })
                 .collect()),
@@ -500,9 +506,6 @@ pub fn build_rhai_engine() -> Engine {
          other_account_name_dyn: Dynamic,
          textual_date_dyn: Dynamic,
          transaction_fee_dyn: Dynamic| {
-            println!(
-                "new_external_transaction: date: {date_dyn:?} amount: {amount_dyn:?}, description: {description_dyn:?}"
-            );
             ExternalTransaction {
                 date: dynamic_to_option_naive_date(date_dyn),
                 booking_date: dynamic_to_option_naive_date(booking_date_dyn),
@@ -513,6 +516,33 @@ pub fn build_rhai_engine() -> Engine {
                 other_account_name: dynamic_to_option_string(other_account_name_dyn),
                 textual_date: dynamic_to_option_naive_date(textual_date_dyn),
                 transaction_fee: dynamic_to_option_decimal(transaction_fee_dyn),
+                external_id: None,
+            }
+        },
+    );
+    engine.register_fn(
+        "new_external_transaction",
+        |date_dyn: Dynamic,
+         booking_date_dyn: Dynamic,
+         amount_dyn: Dynamic,
+         category_dyn: Dynamic,
+         description_dyn: Dynamic,
+         other_account_dyn: Dynamic,
+         other_account_name_dyn: Dynamic,
+         textual_date_dyn: Dynamic,
+         transaction_fee_dyn: Dynamic,
+         external_id_dyn: Dynamic| {
+            ExternalTransaction {
+                date: dynamic_to_option_naive_date(date_dyn),
+                booking_date: dynamic_to_option_naive_date(booking_date_dyn),
+                amount: dynamic_to_option_decimal(amount_dyn),
+                category: dynamic_to_option_string(category_dyn),
+                description: dynamic_to_option_string(description_dyn),
+                other_account: dynamic_to_option_string(other_account_dyn),
+                other_account_name: dynamic_to_option_string(other_account_name_dyn),
+                textual_date: dynamic_to_option_naive_date(textual_date_dyn),
+                transaction_fee: dynamic_to_option_decimal(transaction_fee_dyn),
+                external_id: dynamic_to_option_string(external_id_dyn),
             }
         },
     );
@@ -592,6 +622,18 @@ pub fn build_rhai_engine() -> Engine {
         "with_transaction_fee",
         |builder: ExternalTransactionBuilder, transaction_fee: Option<Decimal>| {
             builder.with_transaction_fee(transaction_fee)
+        },
+    );
+    engine.register_fn(
+        "with_external_id",
+        |builder: ExternalTransactionBuilder, external_id: Option<String>| {
+            builder.with_external_id(external_id)
+        },
+    );
+    engine.register_fn(
+        "with_external_id",
+        |builder: ExternalTransactionBuilder, external_id: String| {
+            builder.with_external_id(Some(external_id))
         },
     );
     engine.register_fn("create", |builder: ExternalTransactionBuilder| {

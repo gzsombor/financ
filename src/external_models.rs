@@ -23,6 +23,7 @@ pub struct ExternalTransaction {
     pub other_account_name: Option<String>,
     pub textual_date: Option<NaiveDate>,
     pub transaction_fee: Option<Decimal>,
+    pub external_id: Option<String>,
 }
 
 impl fmt::Display for ExternalTransaction {
@@ -46,6 +47,9 @@ impl fmt::Display for ExternalTransaction {
         if let Some(category) = &self.category {
             write!(f, " [{category}]")?;
         }
+        if let Some(external_id) = &self.external_id {
+            write!(f, " <{external_id}>")?;
+        }
         if let Some(description) = &self.description {
             write!(f, " - {description}")?;
         }
@@ -64,6 +68,7 @@ pub struct ExternalTransactionBuilder {
     other_account_name: Option<String>,
     textual_date: Option<NaiveDate>,
     transaction_fee: Option<Decimal>,
+    external_id: Option<String>,
 }
 
 impl ExternalTransactionBuilder {
@@ -78,6 +83,7 @@ impl ExternalTransactionBuilder {
             other_account_name: None,
             textual_date: None,
             transaction_fee: None,
+            external_id: None,
         }
     }
 
@@ -126,6 +132,11 @@ impl ExternalTransactionBuilder {
         self
     }
 
+    pub fn with_external_id(mut self, external_id: Option<String>) -> Self {
+        self.external_id = external_id;
+        self
+    }
+
     pub fn create(self) -> ExternalTransaction {
         ExternalTransaction {
             date: self.date,
@@ -137,6 +148,7 @@ impl ExternalTransactionBuilder {
             other_account_name: self.other_account_name,
             textual_date: self.textual_date,
             transaction_fee: self.transaction_fee,
+            external_id: self.external_id,
         }
     }
 }
@@ -164,6 +176,7 @@ impl ExternalTransaction {
             && self.other_account_name.is_none()
             && self.textual_date.is_none()
             && self.transaction_fee.is_none()
+            && self.external_id.is_none()
     }
 
     // TODO: make it configurable

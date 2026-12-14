@@ -5,6 +5,8 @@ use rust_decimal::{Decimal, prelude::FromPrimitive};
 // Format yyyy.mm.dd.
 pub fn cell_to_date(cell: &Data) -> Option<NaiveDate> {
     cell_to_date_raw(cell, "%Y.%m.%d.")
+        .or_else(|| cell_to_date_raw(cell, "%Y.%m.%d"))
+        .or_else(|| cell_to_date_raw(cell, "%Y-%m-%d"))
 }
 
 // Format yyyy-mm-dd
@@ -84,6 +86,21 @@ mod tests {
     #[test]
     fn test_cell_to_date() {
         let cell = Data::String("2023.01.15.".to_string());
+        let date = cell_to_date(&cell);
+        assert_eq!(date, Some(NaiveDate::from_ymd_opt(2023, 1, 15).unwrap()));
+    }
+
+    #[test]
+    fn test_cell_to_date_without_trailing_dot() {
+        let cell = Data::String("2023.01.15".to_string());
+        let date = cell_to_date(&cell);
+        assert_eq!(date, Some(NaiveDate::from_ymd_opt(2023, 1, 15).unwrap()));
+    }
+
+    #[test]
+    fn test_cell_to_date_iso_string() {
+        // ODS spreadsheets may expose date cells as ISO strings
+        let cell = Data::String("2023-01-15".to_string());
         let date = cell_to_date(&cell);
         assert_eq!(date, Some(NaiveDate::from_ymd_opt(2023, 1, 15).unwrap()));
     }

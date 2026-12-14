@@ -383,6 +383,7 @@ impl AddTransactions<'_> {
             .get_description_or_category()
             .unwrap_or_default();
         let amount = transaction.get_amount().context("Amount is expected!")?;
+        let num = transaction.external_id.as_deref().unwrap_or("");
 
         let fee_value = &transaction.transaction_fee.unwrap_or_default();
 
@@ -393,6 +394,7 @@ impl AddTransactions<'_> {
             spend_date,
             current_time,
             &description,
+            num,
         )?;
         NewSplit::insert(
             self.connection,
