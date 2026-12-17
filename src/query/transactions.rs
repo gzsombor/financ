@@ -7,6 +7,12 @@ use crate::cli::TransactionsArgs;
 use crate::models::{Account, Split, Transaction};
 use crate::utils::{format_sqlite_date, to_date};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveMode {
+    SelectedSplits,
+    OppositeSplit,
+}
+
 pub struct TransactionQuery {
     pub limit: i64,
     pub txid_filter: Option<String>,
@@ -74,12 +80,18 @@ impl TransactionQuery {
         &self,
         connection: &mut SqliteConnection,
         target_account: Option<&Account>,
+        move_mode: Option<MoveMode>,
         term: &Term,
     ) -> Result<usize> {
         let results = self.execute(connection)?;
-        match target_account {
-            None => Ok(Self::display(results)),
-            Some(account) => Self::move_splits(connection, results, account, term),
+        match (target_account, move_mode) {
+            (None, _) => Ok(Self::display(results)),
+            (Some(account), Some(mode)) => {
+                Self::move_splits(connection, results, account, mode, term)
+            }
+            (Some(_), None) => {
+                anyhow::bail!("Move mode is required when a target account is specified")
+            }
         }
     }
 
@@ -99,28 +111,59 @@ impl TransactionQuery {
         connection: &mut SqliteConnection,
         transactions: Vec<(Split, Transaction)>,
         target_account: &Account,
+        mode: MoveMode,
         term: &Term,
     ) -> Result<usize> {
         use crate::schema::splits::dsl::{account_guid, splits};
+
+        let action = match mode {
+            MoveMode::SelectedSplits => "Moving",
+            MoveMode::OppositeSplit => "Moving opposite split for",
+        };
         let len = transactions.len();
         term.write_line(&format!(
-            "Moving {} splits to {}",
+            "{} {} splits to {}",
+            action,
             style(len).cyan(),
             style(target_account).blue()
         ))?;
+
         for (split, tx) in transactions {
+            let split_to_move = match mode {
+                MoveMode::SelectedSplits => split,
+                MoveMode::OppositeSplit => {
+                    let other_splits: Vec<Split> = splits
+                        .filter(crate::schema::splits::dsl::tx_guid.eq(&tx.guid))
+                        .filter(crate::schema::splits::dsl::guid.ne(&split.guid))
+                        .load::<Split>(connection)
+                        .with_context(|| {
+                            format!("Error loading other splits for transaction {}", tx.guid)
+                        })?;
+
+                    if other_splits.len() != 1 {
+                        anyhow::bail!(
+                            "Transaction {} has {} other splits; --move-opposite-split requires exactly one opposite split",
+                            tx.guid,
+                            other_splits.len()
+                        );
+                    }
+                    // Safety: checked length above.
+                    other_splits.into_iter().next().expect("one split")
+                }
+            };
+
             println!(
                 "[{}]<{}> - {} - {}",
-                split.account_guid, split.tx_guid, tx, split
+                split_to_move.account_guid, split_to_move.tx_guid, tx, split_to_move
             );
-            let affected = diesel::update(splits.find(&split.guid))
+            let affected = diesel::update(splits.find(&split_to_move.guid))
                 .set(account_guid.eq(&target_account.guid))
                 .execute(connection)
                 .context("Error moving split")?;
             if affected != 1 {
                 anyhow::bail!(
                     "Moving split {} affected {affected} rows, expected 1",
-                    split.guid
+                    split_to_move.guid
                 );
             }
         }

@@ -63,6 +63,10 @@ pub struct TransactionsArgs {
     #[arg(long = "move-split", short = 'm')]
     pub move_split: bool,
 
+    // Move the single opposite split in each matched transaction to the target account
+    #[arg(long = "move-opposite-split")]
+    pub move_opposite_split: bool,
+
     #[command(flatten)]
     pub account: DefaultAccountParams,
     #[command(flatten)]

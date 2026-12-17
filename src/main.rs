@@ -44,7 +44,7 @@ use crate::external_models::{Matching, SheetDefinition};
 use crate::formats::{SheetFormat, build_rhai_engine};
 use crate::query::accounts::ToAccountQuery;
 use crate::query::currencies::CommoditiesQuery;
-use crate::query::transactions::TransactionQuery;
+use crate::query::transactions::{MoveMode, TransactionQuery};
 use crate::utils::establish_connection;
 
 fn main() -> ExitCode {
@@ -90,10 +90,22 @@ fn handle_list_accounts(args: &ListAccountsArgs) -> Result<usize> {
 fn handle_list_entries(args: TransactionsArgs) -> Result<usize> {
     let term = Term::stdout();
 
+    if args.move_split && args.move_opposite_split {
+        return Err(anyhow!(
+            "Cannot use --move-split and --move-opposite-split together"
+        ));
+    }
+
     let mut connection = establish_connection()?;
     let account_query = args.account.build(None);
-    let move_split = args.move_split;
-    let move_target_account = if move_split {
+    let move_mode = if args.move_split {
+        Some(MoveMode::SelectedSplits)
+    } else if args.move_opposite_split {
+        Some(MoveMode::OppositeSplit)
+    } else {
+        None
+    };
+    let move_target_account = if let Some(mode) = move_mode {
         let target_account_query = args.target_account.build(None);
         let mut target_accounts = target_account_query.execute(&mut connection)?;
         if target_accounts.len() == 1 {
@@ -104,8 +116,12 @@ fn handle_list_entries(args: TransactionsArgs) -> Result<usize> {
             } else {
                 "more than one account matches the filter"
             };
+            let mode_name = match mode {
+                MoveMode::SelectedSplits => "move-split",
+                MoveMode::OppositeSplit => "move-opposite-split",
+            };
             term.write_line(&format!(
-                "Unable to determine the target account for the move-split command: {reason} (filter: {})",
+                "Unable to determine the target account for the {mode_name} command: {reason} (filter: {})",
                 style(&target_account_query).red()
             ))?;
             return Err(anyhow!(
@@ -128,14 +144,19 @@ fn handle_list_entries(args: TransactionsArgs) -> Result<usize> {
             return Ok(0);
         }
 
-        if move_split && accounts.len() != 1 {
+        if move_mode.is_some() && accounts.len() != 1 {
+            let mode_name = match move_mode {
+                Some(MoveMode::SelectedSplits) => "Move-split",
+                Some(MoveMode::OppositeSplit) => "Move-opposite-split",
+                None => "Move",
+            };
             term.write_line(&format!(
-                "Move-split requires exactly one source account, but {} accounts match the filter (filter: {})",
+                "{mode_name} requires exactly one source account, but {} accounts match the filter (filter: {})",
                 style(accounts.len()).red(),
                 style(&account_query).red()
             ))?;
             return Err(anyhow!(
-                "Move-split requires exactly one source account, {} found, command: {account_query}!",
+                "{mode_name} requires exactly one source account, {} found, command: {account_query}!",
                 accounts.len()
             ));
         }
@@ -170,12 +191,26 @@ fn handle_list_entries(args: TransactionsArgs) -> Result<usize> {
 
         transaction_query = transaction_query
             .with_account_ids(accounts.into_iter().map(|account| account.guid).collect());
+    } else if move_mode.is_some() {
+        let mode_name = match move_mode {
+            Some(MoveMode::SelectedSplits) => "move-split",
+            Some(MoveMode::OppositeSplit) => "move-opposite-split",
+            None => "move",
+        };
+        return Err(anyhow!(
+            "{mode_name} requires an account filter to select the source splits"
+        ));
     } else {
         term.write_line("Listing transactions")?;
     }
 
     // term.write_line(&format!("Limit is {}", style(q.limit).red()))?;
-    transaction_query.execute_and_process(&mut connection, move_target_account.as_ref(), &term)
+    transaction_query.execute_and_process(
+        &mut connection,
+        move_target_account.as_ref(),
+        move_mode,
+        &term,
+    )
 }
 
 fn handle_commodities(cmd: CommoditiesArgs) -> Result<usize> {
